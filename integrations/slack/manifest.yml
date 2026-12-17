@@ -1,0 +1,21 @@
+# Slack: api.slack.com/apps > Create New App > From a manifest > paste this.
+display_information:
+  name: RunMemory
+  description: Check before you train. The organization's memory of every ML model.
+features:
+  bot_user:
+    display_name: RunMemory
+    always_online: true
+  slash_commands:
+    - command: /runmemory
+      description: Check before training, ask, or find experts
+      usage_hint: check distilbert on sst-2 | ask best cifar-100 model? | who knows ViT
+oauth_config:
+  scopes:
+    bot: [app_mentions:read, chat:write, commands]
+settings:
+  event_subscriptions:
+    bot_events: [app_mention]
+  interactivity:
+    is_enabled: true
+  socket_mode_enabled: true

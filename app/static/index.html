@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RunMemory: the organization's memory of every model it has trained</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>RunMemory <span>check before you train · powered by Hindsight memory</span></h1>
+  <label class="memtoggle" title="Demo switch: see what an assistant without memory would say"><input type="checkbox" id="memToggle" checked> <span id="memLabel">Memory ON</span></label>
+  <div class="chips" id="chips"></div>
+  <div id="userbox" class="chips" style="margin-left:0" hidden></div>
+</header>
+<div id="memOffBanner" class="alert err" style="display:none;margin:0;border-radius:0;text-align:center">Memory is OFF: answers come from a generic assistant that knows nothing about your organization.</div>
+<nav id="nav">
+  <button data-tab="check" class="active">Check before training</button>
+  <button data-tab="ask">Ask</button>
+  <button data-tab="learned">Learned</button>
+  <button data-tab="models">Models</button>
+  <button data-tab="docs">Documents</button>
+  <button data-tab="map">Map</button>
+  <button data-tab="log">Log a run</button>
+  <button data-tab="dash">Dashboard</button>
+</nav>
+<main>
+
+<!-- ============ CHECK BEFORE TRAINING ============ -->
+<section id="check" class="active">
+  <div class="card">
+    <h2>About to train a model?</h2>
+    <p class="sub">Check first. If someone in the organization already trained it, reuse their model and save the GPU time. If not, see what went wrong for others on similar setups.</p>
+    <label>Describe it in plain words</label>
+    <input id="p_text" placeholder="e.g. fine-tune distilbert on sst-2 with adamw, lr 5e-5, batch 32, 3 epochs">
+    <details style="margin-top:10px"><summary class="hint">or fill in the details</summary>
+    <div class="grid" style="margin-top:10px">
+      <div><label>Model</label><input id="p_model" placeholder="resnet18"></div>
+      <div><label>Dataset</label><input id="p_dataset" placeholder="cifar-100"></div>
+      <div><label>Optimizer</label><input id="p_optimizer" placeholder="Adam"></div>
+      <div><label>Learning rate</label><input id="p_lr" placeholder="0.0003"></div>
+      <div><label>Batch size</label><input id="p_bs" placeholder="128"></div>
+      <div><label>Epochs</label><input id="p_epochs" placeholder="30"></div>
+      <div><label>GPU</label><input id="p_gpu" placeholder="T4"></div>
+    </div></details>
+    <div class="row">
+      <button class="primary" id="p_go">Check</button>
+      <span class="hint">Try:</span>
+      <button class="ghost" data-ex="dup">Already trained</button>
+      <button class="ghost" data-ex="telugu">Telugu sentiment</button>
+      <button class="ghost" data-ex="risky">Risky settings</button>
+      <button class="ghost" data-ex="new">Something new</button>
+    </div>
+  </div>
+  <div id="p_out"></div>
+</section>
+
+<!-- ============ ASK ============ -->
+<section id="ask">
+  <div class="card">
+    <h2>Ask the organization's memory</h2>
+    <p class="sub">Questions about any model, document, dataset or person. Answers come with their sources.</p>
+    <div class="row" style="margin:0"><input id="a_q" placeholder="Do we have a sentiment model for Telugu reviews?" style="flex:1">
+      <select id="a_lang" style="width:auto" title="Answer language"><option value="auto">Auto language</option><option value="en">English</option><option value="hi">हिंदी</option><option value="te">తెలుగు</option></select>
+      <button class="primary" id="a_go">Ask</button></div>
+    <div class="row">
+      <button class="ghost" data-q="Do we have a sentiment model for Telugu reviews?">Telugu sentiment?</button>
+      <button class="ghost" data-q="What is our best CIFAR-100 model and where is it saved?">Best CIFAR-100 model</button>
+      <button class="ghost" data-q="How do we train ViT on a T4 without running out of memory?">ViT on a T4</button>
+      <button class="ghost" data-q="Which models were trained twice by mistake?">Trained twice?</button>
+      <button class="ghost" data-q="Who knows about training ViT on a T4?">Who knows ViT?</button>
+      <button class="ghost" data-q="తెలుగు రివ్యూల కోసం సెంటిమెంట్ మోడల్ ఉందా?">తెలుగులో అడగండి</button>
+    </div>
+    <div id="a_out"></div>
+  </div>
+</section>
+
+<!-- ============ LEARNED ============ -->
+<section id="learned">
+  <div class="card">
+    <h2>What the organization has learned</h2>
+    <p class="sub">Nobody wrote these. The memory builds them from every run and document, and rewrites them as new ones arrive. <span id="l_src"></span></p>
+    <div class="row" style="margin:0"><button class="ghost" id="l_refresh">Rebuild now</button><span class="hint" id="l_note"></span></div>
+  </div>
+  <div class="two" style="align-items:start">
+    <div class="card"><h2>Playbooks</h2><div class="row" style="margin:0 0 8px" id="l_tabs"></div><div id="l_page" class="md"></div></div>
+    <div class="card"><h2>Beliefs <span class="tag" id="l_bsrc"></span></h2><p class="sub">Patterns consolidated from many facts, with their evidence and how they changed over time.</p><div id="l_beliefs"></div></div>
+  </div>
+</section>
+
+<!-- ============ MODELS ============ -->
+<section id="models">
+  <div class="card">
+    <h2>Every model the organization has trained</h2>
+    <p class="sub">Click a row to see its results, documents, related models and lessons.</p>
+    <div class="row" style="margin:0 0 10px">
+      <select id="r_filter" style="width:auto">
+        <option value="trained">Trained models (reusable)</option>
+        <option value="all">All runs</option>
+        <option value="failed">Failed or unstable runs</option>
+        <option value="auto">Lessons learned automatically</option>
+        <option value="nolesson">Failed, no lesson yet</option>
+        <option value="documented">Added from documents</option>
+      </select>
+      <input id="r_search" placeholder="Search model, dataset, person..." style="width:260px">
+    </div>
+    <div style="overflow:auto"><table id="r_table"></table></div>
+  </div>
+</section>
+
+<!-- ============ DOCUMENTS ============ -->
+<section id="docs">
+  <div class="card">
+    <h2>Add model documentation</h2>
+    <p class="sub">Model cards, experiment reports, notes, notebooks: PDF, Word, Markdown, text or .ipynb. RunMemory reads them, finds every model they describe, links them to existing runs, and stores everything in Hindsight memory. Start from <a href="/templates/model_card_template.md" target="_blank">the model card template</a> if you like.</p>
+    <div class="dropzone" id="d_drop">
+      <b>Drop files here</b> or <label class="linklike" for="d_files">choose files</label>
+      <input type="file" id="d_files" multiple accept=".pdf,.docx,.md,.markdown,.txt,.ipynb,.py,.log,.csv,.json,.rst,.html" hidden>
+      <div class="hint" id="d_picked">No files chosen</div>
+    </div>
+    <div class="row">
+      <input id="d_author" placeholder="Your name" style="width:200px">
+      <select id="d_vis" style="width:auto"><option value="">Visible to: organization default</option><option value="org">Visible to: everyone</option><option value="team">Visible to: my team</option><option value="private">Visible to: only me</option></select>
+      <button class="primary" id="d_upload">Upload and read</button>
+    </div>
+    <details style="margin-top:12px"><summary class="hint">or paste text (notes from a chat, an email, a quick write-up)</summary>
+      <input id="d_title" placeholder="Title" style="margin-top:8px">
+      <textarea id="d_text" placeholder="Model: resnet18&#10;Dataset: CIFAR-100&#10;Val accuracy: 71%&#10;Checkpoint: s3://..."></textarea>
+      <div class="row"><button class="ghost" id="d_paste">Save pasted text</button></div>
+    </details>
+    <div id="d_out"></div>
+  </div>
+  <div class="card">
+    <h2>Import from tools you already use</h2>
+    <p class="sub">Pull in runs from MLflow or Weights &amp; Biases, model cards from Hugging Face, or READMEs and model cards from a GitHub repo. Re-importing updates entries without duplicating them. Tokens are used once and never stored.</p>
+    <div class="grid" style="grid-template-columns:160px 1fr 200px">
+      <div><label>From</label><select id="i_src"><option value="huggingface">Hugging Face model</option><option value="github">GitHub repo or file</option><option value="mlflow">MLflow server</option><option value="wandb">W&amp;B project</option></select></div>
+      <div><label id="i_tlabel">Model id</label><input id="i_target" placeholder="ai4bharat/indic-bert"></div>
+      <div><label>Token (only if private)</label><input id="i_token" type="password" autocomplete="off"></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr" id="i_expwrap" hidden><div><label>MLflow experiment (optional)</label><input id="i_exp"></div></div>
+    <div class="row"><button class="primary" id="i_go">Import</button></div>
+    <div id="i_out"></div>
+  </div>
+  <div class="card">
+    <h2>Documents</h2>
+    <p class="sub">Click a document to see what was extracted, the models it links to and related documents.</p>
+    <div id="d_list"></div>
+  </div>
+</section>
+
+<section id="log">
+  <div class="card">
+    <h2>Step 1. Paste your log, and your code if you have it</h2>
+    <p class="sub">Paste the training output or error from Colab. Paste the training code too: we read the settings and techniques from it, and when you log your next attempt we compare the two and work out what fixed it.</p>
+    <textarea id="l_text" placeholder="Epoch 1/30 - loss: 4.41 - acc: 0.08 ...&#10;Epoch 5/30 - loss: nan ..."></textarea>
+    <label style="margin-top:10px">Training code (optional, recommended)</label>
+    <textarea id="l_code" placeholder="opt = torch.optim.Adam(model.parameters(), lr=3e-3)&#10;for epoch in range(30): ..."></textarea>
+    <div class="row">
+      <button class="primary" id="l_parse">Read my log</button>
+      <input type="file" id="l_file" accept=".txt,.log,.out" style="width:auto">
+      <span class="hint">or upload a .txt / .log file</span>
+    </div>
+    <div id="l_detect"></div>
+  </div>
+
+  <div class="card">
+    <h2>Step 2. Check the details</h2>
+    <p class="sub">Fixed anything we got wrong? Fill in the gaps. Every field is optional except your name.</p>
+    <div class="grid">
+      <div><label>Your name</label><input id="l_author" placeholder="Priya"></div>
+      <div><label>Model</label><input id="l_model"></div>
+      <div><label>Dataset</label><input id="l_dataset"></div>
+      <div><label>Optimizer</label><input id="l_optimizer"></div>
+      <div><label>Learning rate</label><input id="l_lr"></div>
+      <div><label>Batch size</label><input id="l_bs"></div>
+      <div><label>Epochs</label><input id="l_epochs"></div>
+      <div><label>GPU</label><input id="l_gpu"></div>
+      <div><label>GPU hours</label><input id="l_hours"></div>
+      <div><label>Checkpoint (where it's saved)</label><input id="l_ckpt" placeholder="s3://..."></div>
+      <div><label>Who can see it?</label><select id="l_vis"><option value="">Organization default</option><option value="org">Everyone</option><option value="team">My team</option><option value="private">Only me</option></select></div>
+      <div><label>How did it go?</label>
+        <select id="l_status"><option value="success">Worked</option><option value="failed">Failed / crashed</option><option value="unstable">Ran, but something was off</option></select></div>
+      <div><label>What kind of problem?</label>
+        <select id="l_ftype">
+          <option value="none">No problem</option><option value="diverged_nan">Loss became NaN / exploded</option>
+          <option value="oom">Out of GPU memory</option><option value="no_learning">Model did not learn</option>
+          <option value="overfitting">Overfitting</option><option value="data_leakage">Data leakage</option>
+          <option value="label_mismatch">Labels vs output size</option><option value="shape_mismatch">Shape mismatch</option>
+          <option value="class_imbalance">Class imbalance</option><option value="other">Something else</option>
+        </select></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Step 3. The lesson (optional)</h2>
+    <p class="sub">Leave this blank if you like. When you log your next attempt at this model and dataset, RunMemory compares the two runs and records what fixed it automatically. Fill it in only if you already know.</p>
+    <div class="grid" style="grid-template-columns:1fr">
+      <div><label>What did you see?</label><input id="l_symptom" placeholder="Loss turned NaN at epoch 5"></div>
+      <div><label>Why do you think it happened?</label><input id="l_cause" placeholder="Learning rate too high with no warmup"></div>
+      <div><label>What did you change that fixed it?</label><input id="l_fix" placeholder="Lowered lr to 3e-4 and added gradient clipping">
+        <div class="fixchips" id="l_fixchips"></div></div>
+      <div><label>Anything else worth remembering? (optional)</label><input id="l_notes"></div>
+    </div>
+    <div class="row"><button class="primary" id="l_save">Save to team memory</button></div>
+    <div id="l_out"></div>
+  </div>
+
+  <div class="card">
+    <h2>Using Google Colab? Skip this form entirely</h2>
+    <p class="sub">Two lines in your notebook and every run is logged by itself: the code, settings, output and crashes. You're warned before risky runs, and fixes are learned by comparing attempts. Nothing to type. See <code>colab/README.md</code>.</p>
+<pre>!wget -q SERVER_URL/runlog.py
+import runlog
+runlog.setup("SERVER_URL", author="Priya")     # once per notebook
+
+%%runlog                                       # first line of any training cell
+model = torchvision.models.resnet18(num_classes=100)
+opt = torch.optim.Adam(model.parameters(), lr=3e-3)
+for epoch in range(30): ...</pre>
+  </div>
+</section>
+
+<!-- ============ MAP ============ -->
+<section id="map">
+  <div class="card">
+    <h2>The organization's knowledge map</h2>
+    <p class="sub">Every model, document, dataset and person, and how they connect. Drag to move a node, click to open it.</p>
+    <div class="row" style="margin:0 0 8px">
+      <label class="inline"><input type="checkbox" id="m_failed" checked> failed runs</label>
+      <label class="inline"><input type="checkbox" id="m_people" checked> people</label>
+      <label class="inline"><input type="checkbox" id="m_data" checked> datasets</label>
+      <input id="m_find" placeholder="Highlight: model, dataset, person..." style="width:240px">
+      <span class="legend"><span><i class="dot" style="background:#4f46e5"></i>doc</span><span><i class="dot" style="background:#12805c"></i>model</span><span><i class="dot" style="background:#d97706"></i>failed run</span><span><i class="dot" style="background:#a15c07"></i>dataset</span><span><i class="dot" style="background:#b42318"></i>person</span></span>
+    </div>
+    <div id="m_wrap" style="border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fbfbfe"><svg id="m_svg" viewBox="0 0 1000 680" style="width:100%;display:block"></svg></div>
+  </div>
+</section>
+
+<!-- ============ DASHBOARD ============ -->
+<section id="dash">
+  <div class="stats" id="d_stats"></div>
+  <div class="card" id="d_dupes"></div>
+  <div class="card">
+    <h2>How the memory gets smarter</h2>
+    <p class="sub">Replays the team's history. After each batch of runs, how much does the agent know about this plan?</p>
+    <div class="grid" style="margin-bottom:10px">
+      <div><label>Model</label><input id="c_model" value="resnet18"></div>
+      <div><label>Dataset</label><input id="c_dataset" value="cifar-100"></div>
+      <div><label>Optimizer</label><input id="c_opt" value="Adam"></div>
+      <div><label>Learning rate</label><input id="c_lr" value="0.003"></div>
+      <div><label>Batch size</label><input id="c_bs" value="128"></div>
+      <div style="align-self:end"><button class="ghost" id="c_go">Update chart</button></div>
+    </div>
+    <div id="d_curve"></div>
+  </div>
+  <div class="card"><h2>What goes wrong most</h2><div id="d_types"></div></div>
+  <div class="card">
+    <h2>Setup check</h2>
+    <p class="sub">Tests your Hindsight and LLM keys for real, using a temporary memory bank that's deleted afterwards.</p>
+    <div class="row" style="margin:0"><button class="ghost" id="h_go">Check setup</button></div>
+    <div id="h_out"></div>
+  </div>
+  <div class="card">
+    <h2>Demo data</h2>
+    <p class="sub">Loads six weeks of history from four teammates plus seven documents (model cards, reports, a Word file and a PDF).</p>
+    <div class="row" style="margin:0"><button class="ghost" id="d_seed">Load demo history</button><button class="ghost" id="d_reseed">Reset and reload demo history</button><span id="d_seedout" class="hint"></span></div>
+  </div>
+</section>
+
+</main>
+
+<dialog id="loginDlg">
+  <h2>Sign in to RunMemory</h2>
+  <p class="sub">Your organization's memory of every model it has trained.</p>
+  <label>User name</label><input id="lg_user" autocomplete="username">
+  <label style="margin-top:10px">Password</label><input id="lg_pw" type="password" autocomplete="current-password">
+  <div id="lg_teamwrap" hidden><label style="margin-top:10px">Team</label><input id="lg_team" placeholder="vision"></div>
+  <div class="row"><button class="primary" id="lg_go">Sign in</button><a href="#" id="lg_switch">New here? Create an account</a></div>
+  <div id="lg_out"></div>
+</dialog>
+
+<dialog id="detail"><button class="ghost close" id="detail_close">Close</button><div id="detail_body"></div></dialog>
+
+<dialog id="lessonDlg">
+  <h3 id="lessonTitle">Add a lesson</h3>
+  <p class="sub" id="lessonSub"></p>
+  <label>Why did it happen?</label><input id="ls_cause">
+  <label style="margin-top:10px">What fixed it?</label><input id="ls_fix">
+  <div class="fixchips" id="ls_chips"></div>
+  <div class="row"><button class="primary" id="ls_save">Save lesson</button><button class="ghost" id="ls_cancel">Cancel</button></div>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

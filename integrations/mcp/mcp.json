@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "runmemory": {
+      "command": "python",
+      "args": ["integrations/mcp/runmemory_mcp.py"],
+      "env": {"RUNMEMORY_URL": "http://localhost:8000"}
+    }
+  }
+}

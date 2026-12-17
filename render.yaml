@@ -1,0 +1,26 @@
+# One-click deploy on Render: New > Blueprint > pick this repo. Fill in the keys when Render asks.
+services:
+  - type: web
+    name: runmemory
+    runtime: docker
+    plan: starter            # a persistent disk needs a paid instance; use "free" to try it without saving data
+    healthCheckPath: /api/status
+    disk:
+      name: runmemory-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: HINDSIGHT_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: HINDSIGHT_BANK_ID
+        value: runmemory-team
+      - key: AUTH                # a public URL must not be open to everyone
+        value: "on"
+      - key: DEMO_USER           # a login for judges
+        value: judge
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: SEED_DEMO
+        value: "1"
